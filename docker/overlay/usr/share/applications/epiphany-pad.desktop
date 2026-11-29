@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Web (轻量浏览器)
+GenericName=Web Browser
+Comment=Lightweight WebKitGTK browser for LinuxPad
+Exec=/usr/local/bin/epiphany-pad %U
+Terminal=false
+Icon=org.gnome.Epiphany
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true

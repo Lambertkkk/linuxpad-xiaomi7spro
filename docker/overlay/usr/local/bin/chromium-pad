@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+export DISPLAY="${DISPLAY:-:0}"
+export PULSE_SERVER="${PULSE_SERVER:-127.0.0.1:4713}"
+
+PREFS="$HOME/.config/chromium/Default/Preferences"
+if [ ! -e "$HOME/.config/chromium/SingletonLock" ] && [ -f "$PREFS" ]; then
+  sed -i 's/"exited_cleanly":false/"exited_cleanly":true/g; s/"exit_type":"Crashed"/"exit_type":"Normal"/g' "$PREFS" 2>/dev/null || true
+fi
+
+BIN="/usr/bin/chromium.real"
+[ -x "$BIN" ] || BIN="/usr/bin/chromium"
+exec taskset -c 2-9 "$BIN" \
+  --no-sandbox \
+  --disable-dev-shm-usage \
+  --disable-gpu \
+  --no-first-run \
+  --no-default-browser-check \
+  --autoplay-policy=no-user-gesture-required \
+  --renderer-process-limit=3 \
+  --disable-background-networking \
+  --disk-cache-size=104857600 \
+  "$@"

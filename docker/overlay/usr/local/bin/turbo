@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Bind heavy workloads to XuanJie O1 mid+big cores (cpu4-9), bypassing idle little cores (cpu0-1).
+exec taskset -c 4-9 "$@"

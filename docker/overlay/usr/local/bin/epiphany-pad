@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+export DISPLAY="${DISPLAY:-:0}"
+export PULSE_SERVER="${PULSE_SERVER:-127.0.0.1:4713}"
+export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
+export WEBKIT_DISABLE_COMPOSITING_MODE=1
+exec taskset -c 2-9 /usr/bin/epiphany "$@"

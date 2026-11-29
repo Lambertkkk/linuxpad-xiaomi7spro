@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+if [ "$#" -lt 1 ]; then
+  echo "用法: run-agent-app <可执行程序> [参数...]" >&2
+  exit 1
+fi
+
+export NODE_OPTIONS="--max-old-space-size=1536"
+exec "$@" --no-sandbox --disable-gpu-sandbox --disable-dev-shm-usage --js-flags="--max-old-space-size=1536"

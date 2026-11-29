@@ -1,0 +1,22 @@
+# Large rootfs images & build artifacts (exceeds GitHub 100MB limit)
+*.tar.zst
+*.apk
+*.ap_
+*.aab
+
+# Android / Gradle / CMake build outputs
+android/.gradle/
+android/build/
+android/*/build/
+android/*/*/build/
+android/**/.cxx/
+android/local.properties
+.idea/
+*.iml
+
+# OS / Temp
+_tmp/
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
