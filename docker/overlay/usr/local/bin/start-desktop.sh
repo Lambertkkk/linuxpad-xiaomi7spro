@@ -45,7 +45,7 @@ chmod 1777 /tmp/.ICE-unix /tmp/.X11-unix 2>/dev/null || true
 # "XDG_RUNTIME_DIR is owned by uid 0, not our uid 1000" 并拒绝起会话总线
 rm -rf "${XDG_RUNTIME_DIR}"
 mkdir -p "${XDG_RUNTIME_DIR}"
-chown dev:dev "${XDG_RUNTIME_DIR}" 2>/dev/null || true
+# root session: runtime dir stays root-owned (created above by root)
 chmod 700 "${XDG_RUNTIME_DIR}"
 
 rm -f /tmp/.X0-lock /tmp/.X99-lock 2>/dev/null || true
@@ -160,5 +160,8 @@ chmod 755 "$DEV_LAUNCHER"
 chown dev:dev "$DEV_LAUNCHER"
 
 cd /home/dev
-log "以 dev 身份启动桌面"
-exec su -s /bin/bash dev -c "exec $DEV_LAUNCHER"
+# 以当前身份 (PRoot 假 root) 启动桌面会话: PanVK/Zink 的 kopper 交换链只在
+# guest uid=0 时能创建, dev (1000) 身份下 swapchain killed, 故不再 su dev。
+# 宿主侧凭据不变 (仍是 app uid), 仅 guest 可见 uid 不同。
+log "以 root 身份启动桌面"
+exec "$DEV_LAUNCHER"

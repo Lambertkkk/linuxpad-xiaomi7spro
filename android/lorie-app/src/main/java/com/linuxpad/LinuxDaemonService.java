@@ -152,30 +152,11 @@ public class LinuxDaemonService extends Service {
             File libDir = ContainerManager.getLibDir(this);
             File tmpDir = ContainerManager.getTmpDir(this);
             String ldPath = libDir.getAbsolutePath();
-            boolean useVirgl = ContainerManager.isVirglEnabled(this);
-
             // 1. 启动 Lorie X11 Server（复用 termux-x11 原生 libXlorie.so）
             startLorieX11IfNeeded(tmpDir);
 
-            // 2. 启动 VirGL GPU 加速服务端（玄戒 O1 Mali 原生 GLES3 + EGL）
-            if (useVirgl) {
-                File virglBin = new File(binDir, "virgl_test_server_android");
-                if (virglBin.exists() && virglBin.canExecute()) {
-                    File virglSock = new File(tmpDir, ".virgl_test");
-                    if (virglSock.exists()) virglSock.delete();
-                    String virglLd = ldPath + ":" + new File(ContainerManager.getPrefixDir(this), "opt/virglrenderer-android/lib").getAbsolutePath();
-                    // 不加 --no-fork: 服务端默认每个客户端 fork 一个子进程, 避免先连上的客户端
-                    // (如开机时探测 GL 的桌面组件) 长期占住唯一通道, 后续 GL 应用连不上
-                    ProcessBuilder virglPb = new ProcessBuilder(
-                            virglBin.getAbsolutePath(),
-                            "--socket-path",
-                            virglSock.getAbsolutePath()
-                    );
-                    virglPb.environment().put("TMPDIR", tmpDir.getAbsolutePath());
-                    virglPb.environment().put("LD_LIBRARY_PATH", virglLd);
-                    spawnManaged("VirGL", virglPb);
-                }
-            }
+            // 2. GPU: 桌面会话走 Zink -> PanVK 直连 Vulkan, 不再启动 VirGL 服务端进程
+            //    (见 docs/panvk-direct-vulkan.md; 容器 glibc 已切换 trixie 版加载器)
 
             // 3. 启动 PulseAudio 音频服务端（127.0.0.1:4713，前台模式避免 self-execute 失败）
             File paBin = new File(binDir, "pulseaudio");
@@ -198,7 +179,7 @@ public class LinuxDaemonService extends Service {
 
             // 4. 启动 PRoot + Debian 12 XFCE4 桌面
             if (ContainerManager.isRootfsInstalled(this) && ContainerManager.hasRequiredBinaries(this)) {
-                List<String> prootCmd = ContainerManager.buildProotCommand(this, useVirgl);
+                List<String> prootCmd = ContainerManager.buildProotCommand(this);
                 ProcessBuilder prootPb = new ProcessBuilder(prootCmd);
                 spawnManaged("PRoot", prootPb);
             } else {

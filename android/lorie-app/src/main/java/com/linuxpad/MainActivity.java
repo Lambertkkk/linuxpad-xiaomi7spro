@@ -62,14 +62,6 @@ public class MainActivity extends com.termux.x11.MainActivity {
                 }
 
                 @Override
-                public void onVirglToggled(boolean enabled) {
-                    Toast.makeText(MainActivity.this,
-                            "已切换至 " + (enabled ? "VirGL 加速" : "软件渲染") + "，正在重启桌面...",
-                            Toast.LENGTH_SHORT).show();
-                    LinuxDaemonService.restartDesktop(MainActivity.this);
-                }
-
-                @Override
                 public void onTouchModeToggled(boolean trackpadMode) {
                     if (prefs != null) {
                         prefs.touchMode.put(trackpadMode ? "2" : "1");

@@ -5,7 +5,7 @@ set -e
 PREFIX_DIR="$1"
 ROOTFS_DIR="$2"
 TMP_DIR="$3"
-GALLIUM_DRIVER="${4:-virpipe}"
+GALLIUM_DRIVER="${4:-zink}"
 
 BIN_DIR="$PREFIX_DIR/bin"
 LIB_DIR="$PREFIX_DIR/lib"
@@ -81,10 +81,19 @@ $TASKSET "$PROOT" \
     TERM=xterm-256color \
     PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     DISPLAY=:0 \
-    LD_PRELOAD=/usr/local/lib/libx11_unix_fix.so \
+    LD_PRELOAD=/usr/lib/aarch64-linux-gnu/wlfixed_stub.so:/usr/local/lib/libx11_unix_fix.so \
     PULSE_SERVER=127.0.0.1:4713 \
     MOZ_FAKE_NO_SANDBOX=1 \
     GALLIUM_DRIVER="$GALLIUM_DRIVER" \
+    MESA_LOADER_DRIVER_OVERRIDE=zink \
+    VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json \
+    VK_LOADER_LAYERS_DISABLE=VK_LAYER_MESA_device_select \
+    PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1 \
+    PANVK_KBASE_DEVICE=/dev/mali0 \
+    PAN_KMOD_RESTRICT_TO_BACKENDS=kbase \
+    PANVK_KBASE_WSI_NATIVE=1 \
+    PANVK_KBASE_DRI3=raw \
+    PAN_USE_KRAID=all \
     VTEST_SOCKET_NAME=/tmp/.linuxpad-host/.virgl_test \
     vblank_mode=0 \
     NODE_OPTIONS="--max-old-space-size=1536" \

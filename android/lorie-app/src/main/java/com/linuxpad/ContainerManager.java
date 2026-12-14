@@ -36,7 +36,8 @@ public final class ContainerManager {
 
     public static final String PREFS_NAME = "linuxpad_prefs";
     public static final String KEY_RESOLUTION = "resolution_preset";
-    public static final String KEY_VIRGL_ENABLED = "virgl_enabled";
+    // 桌面默认 GPU 驱动: Zink -> PanVK 直连 Vulkan (见 docs/panvk-direct-vulkan.md)
+    public static final String GPU_DRIVER = "zink";
     public static final String KEY_DPI = "dpi_preset";
     public static final String KEY_HIGH_REFRESH = "high_refresh_enabled";
 
@@ -94,13 +95,7 @@ public final class ContainerManager {
         getPrefs(ctx).edit().putString(KEY_RESOLUTION, preset).apply();
     }
 
-    public static boolean isVirglEnabled(Context ctx) {
-        return getPrefs(ctx).getBoolean(KEY_VIRGL_ENABLED, true);
-    }
-
-    public static void setVirglEnabled(Context ctx, boolean enabled) {
-        getPrefs(ctx).edit().putBoolean(KEY_VIRGL_ENABLED, enabled).apply();
-    }
+    // GPU 驱动固定为 Zink 直连 Vulkan，不再提供 VirGL/软渲染切换（见 GPU_DRIVER）。
 
     public static int getDpiPreset(Context ctx) {
         return getPrefs(ctx).getInt(KEY_DPI, 132);
@@ -137,10 +132,7 @@ public final class ContainerManager {
                 cmd.add("-b"); cmd.add("/sys");
                 cmd.add("-b"); cmd.add(new File(rootfsDir, "tmp").getAbsolutePath() + ":/dev/shm");
                 cmd.add("-b"); cmd.add(new File(tmpDir, ".X11-unix").getAbsolutePath() + ":/tmp/.X11-unix");
-                File virglSock = new File(tmpDir, ".virgl_test");
-                if (virglSock.exists()) {
-                    cmd.add("-b"); cmd.add(virglSock.getAbsolutePath() + ":/tmp/.virgl_test");
-                }
+                // Zink 直连 Vulkan 不再需要 VirGL socket 绑定
                 cmd.add("-w"); cmd.add("/home/dev");
                 cmd.add("/usr/bin/env");
                 cmd.add("-i");
@@ -148,10 +140,19 @@ public final class ContainerManager {
                 cmd.add("USER=dev");
                 cmd.add("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
                 cmd.add("DISPLAY=:0");
-                cmd.add("LD_PRELOAD=/usr/local/lib/libx11_unix_fix.so");
+                cmd.add("LD_PRELOAD=/usr/lib/aarch64-linux-gnu/wlfixed_stub.so:/usr/local/lib/libx11_unix_fix.so");
                 cmd.add("PULSE_SERVER=127.0.0.1:4713");
                 cmd.add("MOZ_FAKE_NO_SANDBOX=1");
-                cmd.add("GALLIUM_DRIVER=" + (isVirglEnabled(ctx) ? "virpipe" : "llvmpipe"));
+                cmd.add("GALLIUM_DRIVER=" + GPU_DRIVER);
+                cmd.add("MESA_LOADER_DRIVER_OVERRIDE=zink");
+                cmd.add("VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json");
+                cmd.add("VK_LOADER_LAYERS_DISABLE=VK_LAYER_MESA_device_select");
+                cmd.add("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1");
+                cmd.add("PANVK_KBASE_DEVICE=/dev/mali0");
+                cmd.add("PAN_KMOD_RESTRICT_TO_BACKENDS=kbase");
+                cmd.add("PANVK_KBASE_WSI_NATIVE=1");
+                cmd.add("PANVK_KBASE_DRI3=raw");
+                cmd.add("PAN_USE_KRAID=all");
                 cmd.add("NODE_OPTIONS=--max-old-space-size=1536");
                 cmd.add("LANG=zh_CN.UTF-8");
                 cmd.add("/bin/bash");
@@ -321,14 +322,14 @@ public final class ContainerManager {
     }
 
     /** 拼装 PRoot 启动命令（开启 Seccomp-BPF，伪造可写 /dev/shm）。 */
-    public static List<String> buildProotCommand(Context ctx, boolean useVirgl) {
+    public static List<String> buildProotCommand(Context ctx) {
         List<String> cmd = new ArrayList<>();
         cmd.add("/system/bin/sh");
         cmd.add(new File(getScriptsDir(ctx), "launch_proot.sh").getAbsolutePath());
         cmd.add(getPrefixDir(ctx).getAbsolutePath());
         cmd.add(getRootfsDir(ctx).getAbsolutePath());
         cmd.add(getTmpDir(ctx).getAbsolutePath());
-        cmd.add(useVirgl ? "virpipe" : "llvmpipe");
+        cmd.add(GPU_DRIVER);
         return cmd;
     }
 }

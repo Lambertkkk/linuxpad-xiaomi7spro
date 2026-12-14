@@ -92,7 +92,36 @@ Rollback: delete the files from steps 1–2, the ICD json, the stub,
 were never overwritten (backups: `*.bak-mesa22.3` next to replaced
 files, if any).
 
+## Desktop-wide default (after vkapp verification)
+
+The in-container glibc was then switched in-place to the trixie
+versions (ld-linux, libc, libstdc++, libwayland-client, libnss_*,
+libdisplay-info copied from `/opt/trixie-libs/root` over the system
+copies; bookworm originals backed up in `/home/dev/glibc-backup-2.36`).
+After the swap, plain system-loader launches load the PanVK driver
+directly — verified with no loader wrapper involved:
+`glxgears` with `GALLIUM_DRIVER=zink` reports
+`zink (Mali-G925-Immortalis MC16)` at ~288 FPS (300×300) and
+`vulkaninfo --summary` exits 0. DNS/NSS spot checks pass.
+
+The app now defaults the whole desktop session to Zink→PanVK:
+the drawer GPU toggle (VirGL/LLVMpipe) was removed, the VirGL server
+process is no longer started, and both the proot desktop launch and
+`runInContainerAsync` set `GALLIUM_DRIVER=zink` +
+`MESA_LOADER_DRIVER_OVERRIDE=zink` + the VK/PAN env above +
+`LD_PRELOAD=wlfixed_stub:libx11_unix_fix`. `vkapp` remains available
+for binaries built against trixie libraries (e.g. trixie vkmark),
+but plain `vulkaninfo`/`vkcube`/`glxgears` in a terminal now use
+PanVK/Zink directly without it.
+
 ## Limitations
+
+- **xfwm4 compositing must stay OFF under Zink.** With
+  `use_compositing=true` under Zink, Mesa's kopper WSI fails with
+  `could not create texture from pixmap (4)` on Lorie, xfwm4 exits
+  and the wallpaper goes black (device-verified). Keep the overlay
+  default `use_compositing=false`. Direct-window GLX apps are
+  unaffected (gears/vkcube/Zink all render directly).
 
 - Experimental, non-conformant driver (`panvk is not a conformant
   Vulkan implementation` warning). Expect app-specific glitches.

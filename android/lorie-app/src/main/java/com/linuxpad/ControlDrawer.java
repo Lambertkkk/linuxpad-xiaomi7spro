@@ -31,7 +31,6 @@ public class ControlDrawer extends FrameLayout {
         void onResolutionSelected(String resolution);
         void onDpiSelected(int dpi);
         void onRefreshRateToggled(boolean highRefresh);
-        void onVirglToggled(boolean enabled);
         void onTouchModeToggled(boolean trackpadMode);
         void onExtraKeysToggled(boolean show);
         void onToggleKeyboard();
@@ -52,7 +51,6 @@ public class ControlDrawer extends FrameLayout {
     private final Button btnResToggle;
     private final Button btnDpiToggle;
     private final Button btnRefreshToggle;
-    private final Button btnVirglToggle;
     private final Button btnTouchMode;
     private final Button btnExtraKeys;
     private final Listener listener;
@@ -125,13 +123,6 @@ public class ControlDrawer extends FrameLayout {
             refreshLabels();
             if (this.listener != null) this.listener.onRefreshRateToggled(next);
         });
-        btnVirglToggle = addControlButton(ctx, "", v -> {
-            boolean next = !ContainerManager.isVirglEnabled(ctx);
-            ContainerManager.setVirglEnabled(ctx, next);
-            refreshLabels();
-            if (this.listener != null) this.listener.onVirglToggled(next);
-        });
-
         // --- 触控与输入 ---
         addSectionTitle(ctx, "触控与输入");
         btnTouchMode = addControlButton(ctx, "", v -> {
@@ -251,9 +242,6 @@ public class ControlDrawer extends FrameLayout {
 
         boolean highHz = ContainerManager.isHighRefreshEnabled(getContext());
         btnRefreshToggle.setText("刷新率: " + (highHz ? "144Hz 满帧" : "60Hz 省电"));
-
-        boolean virgl = ContainerManager.isVirglEnabled(getContext());
-        btnVirglToggle.setText("GPU 渲染: " + (virgl ? "VirGL 加速" : "LLVMpipe 软渲染"));
 
         boolean trackpad = listener != null && listener.isTrackpadMode();
         btnTouchMode.setText("触控模式: " + (trackpad ? "触控板指针" : "直触点击"));
