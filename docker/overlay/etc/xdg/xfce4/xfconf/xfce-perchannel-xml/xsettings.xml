@@ -17,5 +17,6 @@
   <property name="Gtk" type="empty">
     <property name="FontName" type="string" value="Noto Sans CJK SC 11"/>
     <property name="MonospaceFontName" type="string" value="JetBrains Mono 11"/>
+    <property name="IconSizes" type="string" value="panel-menu=24,24:panel=48,48:gtk-button=20,20:gtk-large-toolbar=32,32:gtk-small-toolbar=24,24:gtk-dialog=48,48:desktop=96,96"/>
   </property>
 </channel>
