@@ -24,8 +24,17 @@ Measured on device:
 Contrast with the VirGL path (still used for the desktop/compositor):
 present-bound at ~26 FPS for a 1600×1200 window regardless of load.
 Direct PanVK removes the socket/present bottleneck for Vulkan and
-Zink-GL workloads. Chromium still cannot use it (ANGLE EGL/X11 init
-fails — unrelated DRI3 limitation in Lorie); keep `--disable-gpu`.
+Zink-GL workloads. Chromium WebGL contexts still cannot be created
+(ANGLE EGL/X11 init fails — unrelated DRI3 limitation in Lorie), but
+`chromium-pad` no longer passes `--disable-gpu`: it uses the
+ANGLE/Vulkan compositor path (`--use-angle=vulkan`,
+`Vulkan,DefaultANGLEVulkan,VulkanFromANGLE`, GPU rasterization,
+`--disable-gpu-sandbox`, `--enable-unsafe-swiftshader` fallback) with
+PanVK env defaults. Measured on a full-screen native-res auto-scroll
+stress page (dense text + gradients): `--disable-gpu` software mode
+7.6 FPS avg (p95 188 ms) vs the Vulkan-compositor flag set
+48.7 FPS avg (p95 27.8 ms) — two-finger scrolling is far smoother,
+while WebGL itself remains unavailable (returns `none`).
 
 ## Why not the Alhkxsj fork on this device
 
