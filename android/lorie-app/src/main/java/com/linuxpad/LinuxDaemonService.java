@@ -164,9 +164,10 @@ public class LinuxDaemonService extends Service {
                     File virglSock = new File(tmpDir, ".virgl_test");
                     if (virglSock.exists()) virglSock.delete();
                     String virglLd = ldPath + ":" + new File(ContainerManager.getPrefixDir(this), "opt/virglrenderer-android/lib").getAbsolutePath();
+                    // 不加 --no-fork: 服务端默认每个客户端 fork 一个子进程, 避免先连上的客户端
+                    // (如开机时探测 GL 的桌面组件) 长期占住唯一通道, 后续 GL 应用连不上
                     ProcessBuilder virglPb = new ProcessBuilder(
                             virglBin.getAbsolutePath(),
-                            "--no-fork",
                             "--socket-path",
                             virglSock.getAbsolutePath()
                     );

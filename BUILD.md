@@ -90,7 +90,7 @@ adb shell "/system/bin/device_config put activity_manager max_phantom_processes 
 - **WSL 里验证的是桌面部分**。XFCE、Chromium、Node 已验证可用（截图确认），但 PRoot、VirGL、PulseAudio 这些 Android 特有环节只能在真机验证。
 - **镜像内不含 virgl_test_server_android 和 pulseaudio**。这两个由 APK 的 assets 提供，在 App 私有目录运行，因为它们需要 Android 的 EGL/AAudio 接口。
 - **`build-essential` 已移除**（省约 110 MB）。需要编译时在容器内 `sudo apt install build-essential`。
-- **只保留 swrast/kms_swrast 两个 DRI 模块**。真机走 `GALLIUM_DRIVER=virpipe`，这两个仅作软件渲染兜底。
+- **DRI 模块只留 kms_swrast 本体 + swrast/virtio_gpu 硬链接名**。Mesa 按文件名注册驱动，`GALLIUM_DRIVER=virpipe` 必须通过 `virtio_gpu_dri.so` 找到驱动（与 kms_swrast 同 blob，硬链接零占用）；删掉该名字 VirGL 客户端无法加载硬件驱动（2026-12 实测踩坑）。
 
 ## 待完成
 

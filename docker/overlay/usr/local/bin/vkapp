@@ -1,0 +1,31 @@
+#!/bin/bash
+# Direct Mali Vulkan (zenithblue PanVK on kbase) launcher for glibc PRoot guest.
+# Usage: vkapp <vulkan-or-gl-app> [args...]
+#   vkapp vulkaninfo --summary
+#   vkapp vkcube
+#   GALLIUM_DRIVER=zink MESA_LOADER_DRIVER_OVERRIDE=zink vkapp glxgears
+# Requires (see docs/panvk-direct-vulkan.md):
+#   - /usr/lib/aarch64-linux-gnu/libvulkan_panfrost.so (zenithblue glibc PanVK)
+#   - /usr/lib/aarch64-linux-gnu/libSPIRV-Tools.so (locally built shared lib)
+#   - /usr/lib/aarch64-linux-gnu/wlfixed_stub.so (wl_fixes_interface stub, no SONAME)
+#   - /opt/trixie-libs (extracted Debian trixie libc6/libstdc++6/libdisplay-info2/
+#     libwayland-client0, providing GLIBC_2.38+ symbols via its loader)
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-dev}"
+export VK_LOADER_LAYERS_DISABLE=VK_LAYER_MESA_device_select
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json}"
+export PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+export PANVK_KBASE_DEVICE="${PANVK_KBASE_DEVICE:-/dev/mali0}"
+export PAN_KMOD_RESTRICT_TO_BACKENDS=kbase
+export PANVK_KBASE_WSI_NATIVE=1
+export PANVK_KBASE_DRI3="${PANVK_KBASE_DRI3:-raw}"
+export PAN_USE_KRAID="${PAN_USE_KRAID:-all}"
+export LD_PRELOAD="/usr/lib/aarch64-linux-gnu/wlfixed_stub.so:/usr/local/lib/libx11_unix_fix.so"
+[ -z "$1" ] && { echo "usage: vkapp <command> [args...]" >&2; exit 2; }
+case "$1" in
+  */*) BIN="$1" ;;
+  *) BIN="$(command -v "$1")" || { echo "vkapp: command not found: $1" >&2; exit 127; } ;;
+esac
+shift
+exec /opt/trixie-libs/root/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 \
+  --library-path /opt/trixie-libs/root/usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu \
+  "$BIN" "$@"

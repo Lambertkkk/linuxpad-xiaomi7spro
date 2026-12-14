@@ -38,7 +38,8 @@ cp -a /tmp/ov/. /
 chmod +x /usr/local/bin/start-desktop.sh \
          /usr/local/bin/chromium-pad \
          /usr/local/bin/run-agent-app \
-         /usr/local/bin/panel-sysmon.sh
+         /usr/local/bin/panel-sysmon.sh \
+         /usr/local/bin/vkapp
 mkdir -p /home/dev/.config/xfce4/xfconf/xfce-perchannel-xml
 cp -a /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/. \
       /home/dev/.config/xfce4/xfconf/xfce-perchannel-xml/
@@ -55,6 +56,12 @@ apt-get clean
 rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /root/.npm /root/.cache /opt/.lpbuild
 rm -f /usr/local/bin/docker-apt-retry.sh
 find / -xdev -name "*.deb" -delete 2>/dev/null || true
+# DRI 瘦身: 只保留 kms_swrast 本体 + swrast/virtio_gpu 两个链接名(与本体同 blob, 硬链接零占用;
+# Mesa 按文件名注册驱动, GALLIUM_DRIVER=virpipe 必须能通过 virtio_gpu_dri.so 找到驱动)
+DRI_DIR=/usr/lib/aarch64-linux-gnu/dri
+find "$DRI_DIR" -maxdepth 1 -name "*_dri.so" ! -name "kms_swrast_dri.so" ! -name "swrast_dri.so" ! -name "virtio_gpu_dri.so" -delete
+ln -f "$DRI_DIR/kms_swrast_dri.so" "$DRI_DIR/virtio_gpu_dri.so"
+ln -sf kms_swrast_dri.so "$DRI_DIR/swrast_dri.so"
 ' 2>&1 | tee -a "$LOG"
 
 # ---------- 4. 导出 ----------
