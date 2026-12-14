@@ -43,6 +43,7 @@ public final class ContainerManager {
 
     public static final String RES_SMOOTH = "1600x1068";
     public static final String RES_HD = "2136x1424";
+    public static final String RES_NATIVE = "3200x2136";
 
     public interface ImportCallback {
         void onLog(String line);

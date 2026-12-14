@@ -104,8 +104,15 @@ public class ControlDrawer extends FrameLayout {
         // --- 显示与性能 ---
         addSectionTitle(ctx, "显示与性能");
         btnResToggle = addControlButton(ctx, "", v -> {
-            String next = ContainerManager.RES_SMOOTH.equals(ContainerManager.getResolutionPreset(ctx))
-                    ? ContainerManager.RES_HD : ContainerManager.RES_SMOOTH;
+            String cur = ContainerManager.getResolutionPreset(ctx);
+            String next;
+            if (ContainerManager.RES_SMOOTH.equals(cur)) {
+                next = ContainerManager.RES_HD;
+            } else if (ContainerManager.RES_HD.equals(cur)) {
+                next = ContainerManager.RES_NATIVE;
+            } else {
+                next = ContainerManager.RES_SMOOTH;
+            }
             ContainerManager.setResolutionPreset(ctx, next);
             refreshLabels();
             if (this.listener != null) this.listener.onResolutionSelected(next);
@@ -233,8 +240,15 @@ public class ControlDrawer extends FrameLayout {
 
     private void refreshLabels() {
         String res = ContainerManager.getResolutionPreset(getContext());
-        boolean isSmooth = ContainerManager.RES_SMOOTH.equals(res);
-        btnResToggle.setText("分辨率: " + (isSmooth ? "1600×1068 (流畅)" : "2136×1424 (高清)"));
+        String resLabel;
+        if (ContainerManager.RES_NATIVE.equals(res)) {
+            resLabel = "3200×2136 (原生)";
+        } else if (ContainerManager.RES_HD.equals(res)) {
+            resLabel = "2136×1424 (高清)";
+        } else {
+            resLabel = "1600×1068 (流畅)";
+        }
+        btnResToggle.setText("分辨率: " + resLabel);
 
         int dpi = ContainerManager.getDpiPreset(getContext());
         String dpiLabel = dpi < 120 ? "紧凑" : (dpi < 144 ? "适中" : "超大");
