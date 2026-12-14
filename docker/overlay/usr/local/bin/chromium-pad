@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
 export DISPLAY="${DISPLAY:-:0}"
 export PULSE_SERVER="${PULSE_SERVER:-127.0.0.1:4713}"
-# PanVK (direct Vulkan) defaults for the ANGLE/Vulkan compositor path below.
-# Session env normally provides these; :- defaults keep standalone launches working.
-export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/panfrost_kbase_icd.aarch64.json}"
-export PAN_I_WANT_A_BROKEN_VULKAN_DRIVER="${PAN_I_WANT_A_BROKEN_VULKAN_DRIVER:-1}"
-export PANVK_KBASE_DEVICE="${PANVK_KBASE_DEVICE:-/dev/mali0}"
-export PAN_KMOD_RESTRICT_TO_BACKENDS="${PAN_KMOD_RESTRICT_TO_BACKENDS:-kbase}"
-export PANVK_KBASE_WSI_NATIVE="${PANVK_KBASE_WSI_NATIVE:-1}"
-export PANVK_KBASE_DRI3="${PANVK_KBASE_DRI3:-raw}"
-export PAN_USE_KRAID="${PAN_USE_KRAID:-none}"
+# ANGLE SwiftShader (below) is a self-contained software Vulkan rasterizer;
+# keep the loader from picking up the session's PanVK ICD for it.
+unset VK_ICD_FILENAMES
 case ":$LD_PRELOAD:" in
   *":/usr/lib/aarch64-linux-gnu/wlfixed_stub.so:"*) ;;
   *) export LD_PRELOAD="/usr/lib/aarch64-linux-gnu/wlfixed_stub.so${LD_PRELOAD:+:$LD_PRELOAD}" ;;
@@ -37,10 +31,8 @@ BIN="/usr/bin/chromium.real"
 exec taskset -c 2-9 "$BIN" \
   --no-sandbox \
   --disable-dev-shm-usage \
-  --use-angle=vulkan \
-  --enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE \
-  --ignore-gpu-blocklist \
-  --disable-gpu-sandbox \
+  --use-angle=swiftshader \
+  --enable-unsafe-swiftshader \
   --enable-gpu-rasterization \
   --force-device-scale-factor="$DSF" \
   --start-maximized \

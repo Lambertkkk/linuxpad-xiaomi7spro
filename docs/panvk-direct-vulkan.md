@@ -26,17 +26,19 @@ present-bound at ~26 FPS for a 1600×1200 window regardless of load.
 Direct PanVK removes the socket/present bottleneck for Vulkan and
 Zink-GL workloads. Chromium WebGL contexts still cannot be created
 (ANGLE EGL/X11 init fails — unrelated DRI3 limitation in Lorie), but
-`chromium-pad` no longer passes `--disable-gpu`: it uses the
-ANGLE/Vulkan compositor path (`--use-angle=vulkan`,
-`Vulkan,DefaultANGLEVulkan,VulkanFromANGLE`, GPU rasterization,
-`--disable-gpu-sandbox`) with PanVK env defaults. Measured on a
-full-screen native-res auto-scroll stress page (dense text +
+`chromium-pad` no longer passes `--disable-gpu`: it uses ANGLE
+SwiftShader (`--use-angle=swiftshader`, `--enable-unsafe-swiftshader`,
+GPU rasterization; `VK_ICD_FILENAMES` unset so the loader cannot pick
+the PanVK ICD for SwiftShader's bundled Vulkan driver). Measured on
+a full-screen native-res auto-scroll stress page (dense text +
 gradients): `--disable-gpu` software mode 7.6 FPS avg (p95 188 ms)
-vs the Vulkan-compositor flag set 25–49 FPS avg — two-finger
-scrolling is far smoother, while WebGL itself remains unavailable
-(returns `none`). Do not add `--enable-unsafe-swiftshader`: the
-SwiftShader fallback path presents unsynchronized (screen tearing
-following the mouse, black browser toolbar in tests).
+vs SwiftShader GL 30.3 FPS avg (p95 55 ms) with correct toolbar/page
+rendering. The earlier Vulkan-viz path (`--use-angle=vulkan` +
+`Vulkan,DefaultANGLEVulkan,VulkanFromANGLE`, with or without GPU
+rasterization / SwiftShader fallback) was faster on paper (25–49 FPS)
+but presented through kopper with screen tearing following the
+mouse, ghost/black tiles while scrolling and intermittently black
+browser toolbars — do not re-enable it for the browser.
 `chromium-pad` also forces `--force-device-scale-factor` from the
 desktop `/Xft/DPI` (192 → 2): without it the Vulkan path falls back
 to DSF 1 (Lorie RandR reports 0mm), laying pages out in a 3200px CSS
