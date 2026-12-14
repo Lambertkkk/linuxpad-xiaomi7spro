@@ -76,7 +76,7 @@ The stock system Mesa is not replaced. Files added, all deletable:
    env (`PANVK_KBASE_DEVICE=/dev/mali0`,
    `PAN_KMOD_RESTRICT_TO_BACKENDS=kbase`, `PANVK_KBASE_WSI_NATIVE=1`,
    `PANVK_KBASE_DRI3=raw`, `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`,
-   `PAN_USE_KRAID=all`) and both preloads (stub + `libx11_unix_fix`),
+   `PAN_USE_KRAID=none`) and both preloads (stub + `libx11_unix_fix`),
    then execs via the trixie loader.
 
 Usage:
@@ -126,9 +126,11 @@ PanVK/Zink directly without it.
 - Experimental, non-conformant driver (`panvk is not a conformant
   Vulkan implementation` warning). Expect app-specific glitches.
 - Wayland WSI is stubbed out; use X11 surfaces only.
-- Measured with `PAN_USE_KRAID=none` (Bifrost C compiler); the
-  `vkapp` default `PAN_USE_KRAID=all` also verified working for
-  enumeration/cube/gears.
+- **KRAID hangs on this device**: with `PAN_USE_KRAID=all`, vkmark
+  hangs after the first scene (GPU fault, device-verified) although
+  gears/cube/enumeration work. Default is `PAN_USE_KRAID=none`
+  (Bifrost C compiler) everywhere (launch_proot, ContainerManager,
+  vkapp); only opt into `all` experimentally per-app.
 - GLX **PBuffer** rendering crashes Lorie (app died once during
   testing, recovered by relaunch) — avoid PBuffer-based GL apps
   regardless of driver.

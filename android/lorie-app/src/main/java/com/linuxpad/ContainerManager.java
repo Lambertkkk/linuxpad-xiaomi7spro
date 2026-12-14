@@ -153,7 +153,7 @@ public final class ContainerManager {
                 cmd.add("PAN_KMOD_RESTRICT_TO_BACKENDS=kbase");
                 cmd.add("PANVK_KBASE_WSI_NATIVE=1");
                 cmd.add("PANVK_KBASE_DRI3=raw");
-                cmd.add("PAN_USE_KRAID=all");
+                cmd.add("PAN_USE_KRAID=none");
                 cmd.add("NODE_OPTIONS=--max-old-space-size=1536");
                 cmd.add("LANG=zh_CN.UTF-8");
                 cmd.add("/bin/bash");

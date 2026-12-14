@@ -18,7 +18,7 @@ export PANVK_KBASE_DEVICE="${PANVK_KBASE_DEVICE:-/dev/mali0}"
 export PAN_KMOD_RESTRICT_TO_BACKENDS=kbase
 export PANVK_KBASE_WSI_NATIVE=1
 export PANVK_KBASE_DRI3="${PANVK_KBASE_DRI3:-raw}"
-export PAN_USE_KRAID="${PAN_USE_KRAID:-all}"
+export PAN_USE_KRAID="${PAN_USE_KRAID:-none}"
 export LD_PRELOAD="/usr/lib/aarch64-linux-gnu/wlfixed_stub.so:/usr/local/lib/libx11_unix_fix.so"
 [ -z "$1" ] && { echo "usage: vkapp <command> [args...]" >&2; exit 2; }
 case "$1" in

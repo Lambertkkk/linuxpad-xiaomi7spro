@@ -93,7 +93,7 @@ $TASKSET "$PROOT" \
     PAN_KMOD_RESTRICT_TO_BACKENDS=kbase \
     PANVK_KBASE_WSI_NATIVE=1 \
     PANVK_KBASE_DRI3=raw \
-    PAN_USE_KRAID=all \
+    PAN_USE_KRAID=none \
     VTEST_SOCKET_NAME=/tmp/.linuxpad-host/.virgl_test \
     vblank_mode=0 \
     NODE_OPTIONS="--max-old-space-size=1536" \
