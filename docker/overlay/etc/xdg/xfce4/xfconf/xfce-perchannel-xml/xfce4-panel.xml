@@ -9,8 +9,8 @@
       <property name="position" type="string" value="p=6;x=0;y=0"/>
       <property name="length" type="uint" value="100"/>
       <property name="position-locked" type="bool" value="true"/>
-      <property name="icon-size" type="uint" value="18"/>
-      <property name="size" type="uint" value="32"/>
+      <property name="icon-size" type="uint" value="32"/>
+      <property name="size" type="uint" value="52"/>
       <property name="background-style" type="uint" value="1"/>
       <property name="background-rgba" type="array">
         <value type="double" value="0.070588"/>
@@ -34,8 +34,8 @@
       <property name="length-adjust" type="bool" value="true"/>
       <property name="position-locked" type="bool" value="true"/>
       <property name="autohide-behavior" type="uint" value="1"/>
-      <property name="icon-size" type="uint" value="36"/>
-      <property name="size" type="uint" value="54"/>
+      <property name="icon-size" type="uint" value="64"/>
+      <property name="size" type="uint" value="92"/>
       <property name="background-style" type="uint" value="1"/>
       <property name="background-rgba" type="array">
         <value type="double" value="0.086275"/>
