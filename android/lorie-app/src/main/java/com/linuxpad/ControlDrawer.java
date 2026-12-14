@@ -1,10 +1,12 @@
 package com.linuxpad;
 
+import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
@@ -31,16 +33,18 @@ public class ControlDrawer extends FrameLayout {
         void onResolutionSelected(String resolution);
         void onDpiSelected(int dpi);
         void onRefreshRateToggled(boolean highRefresh);
-        void onTouchModeToggled(boolean trackpadMode);
+        void onTouchModeCycle();
         void onExtraKeysToggled(boolean show);
         void onToggleKeyboard();
         void onOpenPreferences();
         void onLaunchTerminal();
         void onLaunchChromium();
+        void onLaunchSsh();
+        void onLaunchFiles();
         void onRestartDesktop();
         void onStopAndExit();
 
-        boolean isTrackpadMode();
+        int getTouchMode();
         boolean isExtraKeysShown();
     }
 
@@ -151,8 +155,7 @@ public class ControlDrawer extends FrameLayout {
         // --- 触控与输入 ---
         addSectionTitle(ctx, "触控与输入");
         btnTouchMode = addControlButton(ctx, "", v -> {
-            boolean nextTrackpad = this.listener != null && !this.listener.isTrackpadMode();
-            if (this.listener != null) this.listener.onTouchModeToggled(nextTrackpad);
+            if (this.listener != null) this.listener.onTouchModeCycle();
             refreshLabels();
         });
         btnExtraKeys = addControlButton(ctx, "", v -> {
@@ -178,6 +181,14 @@ public class ControlDrawer extends FrameLayout {
         addControlButton(ctx, "打开 Chromium 浏览器", v -> {
             close();
             if (this.listener != null) this.listener.onLaunchChromium();
+        });
+        addControlButton(ctx, "远程控制电脑 (SSH)", v -> {
+            close();
+            if (this.listener != null) this.listener.onLaunchSsh();
+        });
+        addControlButton(ctx, "打开文件管理器", v -> {
+            close();
+            if (this.listener != null) this.listener.onLaunchFiles();
         });
         addControlButton(ctx, "重启桌面会话", v -> {
             close();
@@ -275,8 +286,10 @@ public class ControlDrawer extends FrameLayout {
         boolean highHz = ContainerManager.isHighRefreshEnabled(getContext());
         btnRefreshToggle.setText("刷新率: " + (highHz ? "144Hz 满帧" : "60Hz 省电"));
 
-        boolean trackpad = listener != null && listener.isTrackpadMode();
-        btnTouchMode.setText("触控模式: " + (trackpad ? "触控板指针" : "直触点击"));
+        int touchMode = listener != null ? listener.getTouchMode() : 1;
+        String touchLabel = touchMode == 2 ? "虚拟触控(手指直拖)"
+                : (touchMode == 3 ? "原生直触(应用处理)" : "触控板指针(双指滚动)");
+        btnTouchMode.setText("触控模式: " + touchLabel);
 
         boolean ekShown = listener != null && listener.isExtraKeysShown();
         btnExtraKeys.setText("快捷键栏: " + (ekShown ? "已显示" : "已隐藏"));
@@ -286,8 +299,24 @@ public class ControlDrawer extends FrameLayout {
         ActivityManager.MemoryInfo mi = ContainerManager.getMemoryInfo(getContext());
         double availGb = mi.availMem / (1024.0 * 1024.0 * 1024.0);
         double totalGb = mi.totalMem / (1024.0 * 1024.0 * 1024.0);
-        tvMemStatus.setText(String.format("可用内存: %.2f / %.1f GB%s",
-                availGb, totalGb, mi.lowMemory ? " [低内存预警]" : ""));
+        int battery = -1;
+        int hz = 0;
+        try {
+            BatteryManager bm = (BatteryManager) getContext().getSystemService(Context.BATTERY_SERVICE);
+            if (bm != null) battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        } catch (Exception ignored) {
+        }
+        try {
+            if (getContext() instanceof Activity) {
+                hz = Math.round(((Activity) getContext()).getWindowManager()
+                        .getDefaultDisplay().getRefreshRate());
+            }
+        } catch (Exception ignored) {
+        }
+        String batteryText = battery >= 0 ? battery + "%" : "--";
+        String hzText = hz > 0 ? hz + "Hz" : "--";
+        tvMemStatus.setText(String.format("可用内存: %.2f / %.1f GB%s\n电量 %s · 刷新率 %s",
+                availGb, totalGb, mi.lowMemory ? " [低内存预警]" : "", batteryText, hzText));
         tvMemStatus.setTextColor(availGb < 1.2 || mi.lowMemory ? 0xFFF87171 : 0xFFA3E635);
     }
 

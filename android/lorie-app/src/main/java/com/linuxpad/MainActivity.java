@@ -62,12 +62,16 @@ public class MainActivity extends com.termux.x11.MainActivity {
                 }
 
                 @Override
-                public void onTouchModeToggled(boolean trackpadMode) {
+                public void onTouchModeCycle() {
+                    // Lorie InputMode: 1=TRACKPAD, 2=SIMULATED_TOUCH, 3=TOUCH(raw)
+                    int next = getTouchMode() >= 3 ? 1 : getTouchMode() + 1;
                     if (prefs != null) {
-                        prefs.touchMode.put(trackpadMode ? "2" : "1");
+                        prefs.touchMode.put(String.valueOf(next));
                     }
+                    String label = next == 2 ? "虚拟触控(手指直拖)"
+                            : (next == 3 ? "原生直触(应用处理)" : "触控板指针(双指滚动)");
                     Toast.makeText(MainActivity.this,
-                            "触控模式: " + (trackpadMode ? "触控板指针" : "直触点击"),
+                            "触控模式: " + label,
                             Toast.LENGTH_SHORT).show();
                 }
 
@@ -93,16 +97,34 @@ public class MainActivity extends com.termux.x11.MainActivity {
                             .setAction(Intent.ACTION_MAIN));
                 }
 
+                // runInContainerAsync 的环境没有会话 DBUS 地址，GUI 程序需要在命令里
+                // 从运行中的 xfwm4 进程环境取出，否则 xfce4-terminal 等无法启动。
+                private static final String DBUS_EXPORT =
+                        "export DBUS_SESSION_BUS_ADDRESS=$(tr '\\0' '\\n' < /proc/$(pgrep -n xfwm4)/environ | grep '^DBUS_SESSION_BUS_ADDRESS=' | cut -d= -f2-); "
+                        + "export XDG_RUNTIME_DIR=/tmp/runtime-dev; ";
+
                 @Override
                 public void onLaunchTerminal() {
                     ContainerManager.runInContainerAsync(MainActivity.this,
-                            "su -s /bin/bash dev -c 'DISPLAY=:0 xfce4-terminal >/dev/null 2>&1 &'");
+                            DBUS_EXPORT + "su -s /bin/bash dev -c 'DISPLAY=:0 xfce4-terminal >/dev/null 2>&1 &'");
                 }
 
                 @Override
                 public void onLaunchChromium() {
                     ContainerManager.runInContainerAsync(MainActivity.this,
-                            "su -s /bin/bash dev -c 'DISPLAY=:0 /usr/local/bin/chromium-pad >/dev/null 2>&1 &'");
+                            DBUS_EXPORT + "su -s /bin/bash dev -c 'DISPLAY=:0 /usr/local/bin/chromium-pad >/dev/null 2>&1 &'");
+                }
+
+                @Override
+                public void onLaunchSsh() {
+                    ContainerManager.runInContainerAsync(MainActivity.this,
+                            DBUS_EXPORT + "su -s /bin/bash dev -c 'DISPLAY=:0 xfce4-terminal --title=WinPC-SSH -e \"ssh winpc\" >/dev/null 2>&1 &'");
+                }
+
+                @Override
+                public void onLaunchFiles() {
+                    ContainerManager.runInContainerAsync(MainActivity.this,
+                            DBUS_EXPORT + "su -s /bin/bash dev -c 'DISPLAY=:0 thunar >/dev/null 2>&1 &'");
                 }
 
                 @Override
@@ -117,8 +139,14 @@ public class MainActivity extends com.termux.x11.MainActivity {
                 }
 
                 @Override
-                public boolean isTrackpadMode() {
-                    return prefs != null && "2".equals(prefs.touchMode.get());
+                public int getTouchMode() {
+                    if (prefs == null) return 1;
+                    try {
+                        int m = Integer.parseInt(prefs.touchMode.get());
+                        return (m >= 1 && m <= 3) ? m : 1;
+                    } catch (Exception e) {
+                        return 1;
+                    }
                 }
 
                 @Override
