@@ -35,6 +35,13 @@ stress page (dense text + gradients): `--disable-gpu` software mode
 7.6 FPS avg (p95 188 ms) vs the Vulkan-compositor flag set
 48.7 FPS avg (p95 27.8 ms) — two-finger scrolling is far smoother,
 while WebGL itself remains unavailable (returns `none`).
+`chromium-pad` also forces `--force-device-scale-factor` from the
+desktop `/Xft/DPI` (192 → 2): without it the Vulkan path falls back
+to DSF 1 (Lorie RandR reports 0mm), laying pages out in a 3200px CSS
+viewport with content off-screen, and the profile's saved window
+bounds from that era (3200 DIP wide) restore as an oversized window
+extending past the right edge. `--start-maximized` guards against
+the stale bounds.
 
 ## Why not the Alhkxsj fork on this device
 
