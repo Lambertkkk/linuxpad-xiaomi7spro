@@ -114,12 +114,30 @@ public class ControlDrawer extends FrameLayout {
                 next = ContainerManager.RES_SMOOTH;
             }
             ContainerManager.setResolutionPreset(ctx, next);
+            // 自动联动字体缩放: 按分辨率宽比缩放 DPI, 保持物理字号不变
+            // (如 2136@132DPI 切到 3200 原生时 DPI 变为 ~198)
+            try {
+                int curW = Integer.parseInt(cur.split("x")[0]);
+                int nextW = Integer.parseInt(next.split("x")[0]);
+                int curDpi = ContainerManager.getDpiPreset(ctx);
+                int nextDpi = (int) Math.round(curDpi * (double) nextW / curW);
+                nextDpi = Math.max(96, Math.min(264, nextDpi));
+                if (nextDpi != curDpi) {
+                    ContainerManager.setDpiPreset(ctx, nextDpi);
+                    if (this.listener != null) this.listener.onDpiSelected(nextDpi);
+                }
+            } catch (Exception ignored) {
+            }
             refreshLabels();
             if (this.listener != null) this.listener.onResolutionSelected(next);
         });
         btnDpiToggle = addControlButton(ctx, "", v -> {
             int cur = ContainerManager.getDpiPreset(ctx);
-            int next = (cur < 120) ? 132 : (cur < 144 ? 156 : 108);
+            int[] steps = {108, 132, 156, 198, 234};
+            int next = steps[0];
+            for (int s : steps) {
+                if (cur < s) { next = s; break; }
+            }
             ContainerManager.setDpiPreset(ctx, next);
             refreshLabels();
             if (this.listener != null) this.listener.onDpiSelected(next);
@@ -251,7 +269,7 @@ public class ControlDrawer extends FrameLayout {
         btnResToggle.setText("分辨率: " + resLabel);
 
         int dpi = ContainerManager.getDpiPreset(getContext());
-        String dpiLabel = dpi < 120 ? "紧凑" : (dpi < 144 ? "适中" : "超大");
+        String dpiLabel = dpi < 120 ? "紧凑" : (dpi < 144 ? "适中" : (dpi < 180 ? "超大" : "巨大"));
         btnDpiToggle.setText("字体缩放: " + dpi + " DPI (" + dpiLabel + ")");
 
         boolean highHz = ContainerManager.isHighRefreshEnabled(getContext());
