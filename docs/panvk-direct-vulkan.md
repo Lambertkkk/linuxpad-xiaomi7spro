@@ -29,12 +29,14 @@ Zink-GL workloads. Chromium WebGL contexts still cannot be created
 `chromium-pad` no longer passes `--disable-gpu`: it uses the
 ANGLE/Vulkan compositor path (`--use-angle=vulkan`,
 `Vulkan,DefaultANGLEVulkan,VulkanFromANGLE`, GPU rasterization,
-`--disable-gpu-sandbox`, `--enable-unsafe-swiftshader` fallback) with
-PanVK env defaults. Measured on a full-screen native-res auto-scroll
-stress page (dense text + gradients): `--disable-gpu` software mode
-7.6 FPS avg (p95 188 ms) vs the Vulkan-compositor flag set
-48.7 FPS avg (p95 27.8 ms) — two-finger scrolling is far smoother,
-while WebGL itself remains unavailable (returns `none`).
+`--disable-gpu-sandbox`) with PanVK env defaults. Measured on a
+full-screen native-res auto-scroll stress page (dense text +
+gradients): `--disable-gpu` software mode 7.6 FPS avg (p95 188 ms)
+vs the Vulkan-compositor flag set 25–49 FPS avg — two-finger
+scrolling is far smoother, while WebGL itself remains unavailable
+(returns `none`). Do not add `--enable-unsafe-swiftshader`: the
+SwiftShader fallback path presents unsynchronized (screen tearing
+following the mouse, black browser toolbar in tests).
 `chromium-pad` also forces `--force-device-scale-factor` from the
 desktop `/Xft/DPI` (192 → 2): without it the Vulkan path falls back
 to DSF 1 (Lorie RandR reports 0mm), laying pages out in a 3200px CSS

@@ -42,7 +42,6 @@ exec taskset -c 2-9 "$BIN" \
   --ignore-gpu-blocklist \
   --disable-gpu-sandbox \
   --enable-gpu-rasterization \
-  --enable-unsafe-swiftshader \
   --force-device-scale-factor="$DSF" \
   --start-maximized \
   --no-first-run \
