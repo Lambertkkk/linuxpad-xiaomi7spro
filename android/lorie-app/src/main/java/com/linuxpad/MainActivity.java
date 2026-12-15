@@ -29,7 +29,7 @@ public class MainActivity extends com.termux.x11.MainActivity {
 
         super.onCreate(savedInstanceState);
 
-        applyRefreshRatePreference(ContainerManager.isHighRefreshEnabled(this));
+        applyRefreshRatePreference(ContainerManager.getRefreshTier(this));
         applyResolutionPreset(ContainerManager.getResolutionPreset(this));
         com.termux.x11.CmdEntryPoint.setAppContext(this);
         // 容器启动统一交给 onResume 的 ensureContainerRunning()，
@@ -54,10 +54,15 @@ public class MainActivity extends com.termux.x11.MainActivity {
                 }
 
                 @Override
-                public void onRefreshRateToggled(boolean highRefresh) {
-                    applyRefreshRatePreference(highRefresh);
+                public void onRefreshRateCycled() {
+                    // 144(2) -> 120(1) -> 60(0) -> 144(2)
+                    int cur = ContainerManager.getRefreshTier(MainActivity.this);
+                    int next = cur <= 0 ? 2 : cur - 1;
+                    ContainerManager.setRefreshTier(MainActivity.this, next);
+                    applyRefreshRatePreference(next);
+                    String label = next == 2 ? "144Hz 满帧" : (next == 1 ? "120Hz 均衡" : "60Hz 省电");
                     Toast.makeText(MainActivity.this,
-                            "刷新率已切至 " + (highRefresh ? "144Hz 满帧" : "60Hz 省电"),
+                            "刷新率已切至 " + label + "（重启应用后生效）",
                             Toast.LENGTH_SHORT).show();
                 }
 
@@ -128,6 +133,26 @@ public class MainActivity extends com.termux.x11.MainActivity {
                 }
 
                 @Override
+                public void onDiagnostics() {
+                    String cmd =
+                            "OUT=/home/dev/diagnostics-$(date +%Y%m%d-%H%M%S).txt; : > \"$OUT\"; ln -sf \"$OUT\" /home/dev/diagnostics.txt; "
+                            + "{ echo \"LinuxPad diagnostics $(date)\"; "
+                            + "echo '--- GPU env'; env | grep -E '^(GALLIUM_DRIVER|MESA_LOADER_DRIVER_OVERRIDE|VK_ICD_FILENAMES|PAN_)' | sort; "
+                            + "echo '--- display'; DISPLAY=:0 xrandr 2>/dev/null | head -3; "
+                            + "echo '--- vulkaninfo'; timeout 30 vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|driverName|apiVersion|driverInfo'; "
+                            + "echo '--- glxgears (zink, 7s)'; timeout 7 glxgears -info 2>/dev/null | grep -E 'GL_RENDERER|GL_VERSION|frames in'; "
+                            + "echo '--- memory/disk'; free -h; df -h /home/dev 2>/dev/null; "
+                            + "echo '--- chromium'; chromium --version 2>/dev/null; "
+                            + "echo '--- session logs (tail)'; for f in /tmp/runtime-dev/logs/*.log; do echo \"== $f\"; tail -5 \"$f\"; done; "
+                            + "echo '--- dmesg mali/kbase'; dmesg 2>/dev/null | grep -i -E 'mali|kbase' | tail -5; "
+                            + "} >> \"$OUT\" 2>&1; echo DIAG_DONE >> \"$OUT\"";
+                    ContainerManager.runInContainerAsync(MainActivity.this, cmd);
+                    Toast.makeText(MainActivity.this,
+                            "正在生成诊断文件: /home/dev/diagnostics.txt",
+                            Toast.LENGTH_SHORT).show();
+                }
+
+                @Override
                 public void onRestartDesktop() {
                     LinuxDaemonService.restartDesktop(MainActivity.this);
                 }
@@ -136,6 +161,11 @@ public class MainActivity extends com.termux.x11.MainActivity {
                 public void onStopAndExit() {
                     LinuxDaemonService.stopContainer(MainActivity.this);
                     finishAffinity();
+                }
+
+                @Override
+                public int getRefreshTier() {
+                    return ContainerManager.getRefreshTier(MainActivity.this);
                 }
 
                 @Override
@@ -171,21 +201,17 @@ public class MainActivity extends com.termux.x11.MainActivity {
         }
     }
 
-    private void applyRefreshRatePreference(boolean highRefresh) {
+    private void applyRefreshRatePreference(int tier) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
         Display display = getWindowManager().getDefaultDisplay();
         if (display == null) return;
+        // tier 2=最高模式(144Hz), 1=最接近120Hz, 0=最接近60Hz
+        float want = tier == 2 ? Float.MAX_VALUE : (tier == 1 ? 120f : 60f);
         Display.Mode target = null;
         for (Display.Mode m : display.getSupportedModes()) {
-            if (highRefresh) {
-                if (target == null || m.getRefreshRate() > target.getRefreshRate()) {
-                    target = m;
-                }
-            } else {
-                if (Math.abs(m.getRefreshRate() - 60f) < 2f) {
-                    target = m;
-                    break;
-                }
+            if (target == null
+                    || Math.abs(m.getRefreshRate() - want) < Math.abs(target.getRefreshRate() - want)) {
+                target = m;
             }
         }
         if (target != null) {

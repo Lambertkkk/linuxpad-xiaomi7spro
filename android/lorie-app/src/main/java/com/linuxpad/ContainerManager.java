@@ -40,6 +40,7 @@ public final class ContainerManager {
     public static final String GPU_DRIVER = "zink";
     public static final String KEY_DPI = "dpi_preset";
     public static final String KEY_HIGH_REFRESH = "high_refresh_enabled";
+    public static final String KEY_REFRESH_TIER = "refresh_tier";
 
     public static final String RES_SMOOTH = "1600x1068";
     public static final String RES_HD = "2136x1424";
@@ -107,11 +108,28 @@ public final class ContainerManager {
     }
 
     public static boolean isHighRefreshEnabled(Context ctx) {
-        return getPrefs(ctx).getBoolean(KEY_HIGH_REFRESH, true);
+        return getRefreshTier(ctx) == 2;
     }
 
     public static void setHighRefreshEnabled(Context ctx, boolean enabled) {
-        getPrefs(ctx).edit().putBoolean(KEY_HIGH_REFRESH, enabled).apply();
+        setRefreshTier(ctx, enabled ? 2 : 0);
+    }
+
+    /** 刷新率档位: 0=60Hz 省电, 1=120Hz 均衡, 2=144Hz 满帧(最高模式)。 */
+    public static int getRefreshTier(Context ctx) {
+        SharedPreferences prefs = getPrefs(ctx);
+        if (prefs.contains(KEY_REFRESH_TIER)) {
+            int tier = prefs.getInt(KEY_REFRESH_TIER, 2);
+            return (tier >= 0 && tier <= 2) ? tier : 2;
+        }
+        // 从旧的布尔开关迁移
+        int tier = prefs.getBoolean(KEY_HIGH_REFRESH, true) ? 2 : 0;
+        prefs.edit().putInt(KEY_REFRESH_TIER, tier).apply();
+        return tier;
+    }
+
+    public static void setRefreshTier(Context ctx, int tier) {
+        getPrefs(ctx).edit().putInt(KEY_REFRESH_TIER, tier).apply();
     }
 
     /** 在运行中的容器内异步执行一条轻量命令（如 xfconf-query / 拉起终端或浏览器）。 */

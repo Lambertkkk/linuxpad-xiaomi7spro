@@ -32,7 +32,7 @@ public class ControlDrawer extends FrameLayout {
     public interface Listener {
         void onResolutionSelected(String resolution);
         void onDpiSelected(int dpi);
-        void onRefreshRateToggled(boolean highRefresh);
+        void onRefreshRateCycled();
         void onTouchModeCycle();
         void onExtraKeysToggled(boolean show);
         void onToggleKeyboard();
@@ -41,10 +41,12 @@ public class ControlDrawer extends FrameLayout {
         void onLaunchChromium();
         void onLaunchSsh();
         void onLaunchFiles();
+        void onDiagnostics();
         void onRestartDesktop();
         void onStopAndExit();
 
         int getTouchMode();
+        int getRefreshTier();
         boolean isExtraKeysShown();
     }
 
@@ -147,10 +149,8 @@ public class ControlDrawer extends FrameLayout {
             if (this.listener != null) this.listener.onDpiSelected(next);
         });
         btnRefreshToggle = addControlButton(ctx, "", v -> {
-            boolean next = !ContainerManager.isHighRefreshEnabled(ctx);
-            ContainerManager.setHighRefreshEnabled(ctx, next);
+            if (this.listener != null) this.listener.onRefreshRateCycled();
             refreshLabels();
-            if (this.listener != null) this.listener.onRefreshRateToggled(next);
         });
         // --- 触控与输入 ---
         addSectionTitle(ctx, "触控与输入");
@@ -189,6 +189,9 @@ public class ControlDrawer extends FrameLayout {
         addControlButton(ctx, "打开文件管理器", v -> {
             close();
             if (this.listener != null) this.listener.onLaunchFiles();
+        });
+        addControlButton(ctx, "一键诊断 (GPU/日志)", v -> {
+            if (this.listener != null) this.listener.onDiagnostics();
         });
         addControlButton(ctx, "重启桌面会话", v -> {
             close();
@@ -283,8 +286,9 @@ public class ControlDrawer extends FrameLayout {
         String dpiLabel = dpi < 120 ? "紧凑" : (dpi < 144 ? "适中" : (dpi < 180 ? "超大" : "巨大"));
         btnDpiToggle.setText("字体缩放: " + dpi + " DPI (" + dpiLabel + ")");
 
-        boolean highHz = ContainerManager.isHighRefreshEnabled(getContext());
-        btnRefreshToggle.setText("刷新率: " + (highHz ? "144Hz 满帧" : "60Hz 省电"));
+        int tier = listener != null ? listener.getRefreshTier() : 2;
+        String hzLabel = tier == 2 ? "144Hz 满帧" : (tier == 1 ? "120Hz 均衡" : "60Hz 省电");
+        btnRefreshToggle.setText("刷新率: " + hzLabel);
 
         int touchMode = listener != null ? listener.getTouchMode() : 1;
         String touchLabel = touchMode == 2 ? "虚拟触控(手指直拖)"
