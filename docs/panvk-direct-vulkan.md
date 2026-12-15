@@ -33,7 +33,10 @@ the PanVK ICD for SwiftShader's bundled Vulkan driver). Measured on
 a full-screen native-res auto-scroll stress page (dense text +
 gradients): `--disable-gpu` software mode 7.6 FPS avg (p95 188 ms)
 vs SwiftShader GL 30.3 FPS avg (p95 55 ms) with correct toolbar/page
-rendering. The earlier Vulkan-viz path (`--use-angle=vulkan` +
+rendering. WebGL contexts also work through SwiftShader (verified
+renderer: `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM
+16.0.0)), SwiftShader driver)`, WebGL 2.0) — software-rendered, so
+WebGL-heavy sites remain slow. The earlier Vulkan-viz path (`--use-angle=vulkan` +
 `Vulkan,DefaultANGLEVulkan,VulkanFromANGLE`, with or without GPU
 rasterization / SwiftShader fallback) was faster on paper (25–49 FPS)
 but presented through kopper with screen tearing following the
