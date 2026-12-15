@@ -39,7 +39,7 @@ exec taskset -c 2-9 "$BIN" \
   --no-first-run \
   --no-default-browser-check \
   --autoplay-policy=no-user-gesture-required \
-  --renderer-process-limit=3 \
+  --renderer-process-limit=6 \
   --disable-background-networking \
-  --disk-cache-size=104857600 \
+  --disk-cache-size=268435456 \
   "$@"
