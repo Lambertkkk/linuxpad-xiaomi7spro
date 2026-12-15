@@ -48,6 +48,13 @@ fc-cache -f >/dev/null 2>&1 || true
 rm -rf /tmp/ov
 ' 2>&1 | tee -a "$LOG"
 
+# ---------- 2.5. GPU 栈 (PanVK + trixie 库 + zink_dri) ----------
+# 必须在瘦身之前：瘦身白名单已保留 zink_dri.so，见第 3 步。
+log "安装 PanVK GPU 栈 (install-panvk.sh)"
+docker cp "$DOCKER_DIR/install-panvk.sh" lpbuild:/opt/.lpbuild/install-panvk.sh
+docker exec lpbuild sh -c 'sed -i "s/\r$//" /opt/.lpbuild/install-panvk.sh; chmod +x /opt/.lpbuild/install-panvk.sh'
+docker exec lpbuild bash /opt/.lpbuild/install-panvk.sh 2>&1 | tee -a "$LOG"
+
 # ---------- 3. 清理镜像内构建残留 ----------
 log "清理构建残留"
 docker exec lpbuild sh -c '
@@ -58,8 +65,9 @@ rm -f /usr/local/bin/docker-apt-retry.sh
 find / -xdev -name "*.deb" -delete 2>/dev/null || true
 # DRI 瘦身: 只保留 kms_swrast 本体 + swrast/virtio_gpu 两个链接名(与本体同 blob, 硬链接零占用;
 # Mesa 按文件名注册驱动, GALLIUM_DRIVER=virpipe 必须能通过 virtio_gpu_dri.so 找到驱动)
+# 另保留 zink_dri.so: 桌面默认走 Zink->PanVK, 删掉它 GALLIUM_DRIVER=zink 会找不到前端驱动。
 DRI_DIR=/usr/lib/aarch64-linux-gnu/dri
-find "$DRI_DIR" -maxdepth 1 -name "*_dri.so" ! -name "kms_swrast_dri.so" ! -name "swrast_dri.so" ! -name "virtio_gpu_dri.so" -delete
+find "$DRI_DIR" -maxdepth 1 -name "*_dri.so" ! -name "kms_swrast_dri.so" ! -name "swrast_dri.so" ! -name "virtio_gpu_dri.so" ! -name "zink_dri.so" -delete
 ln -f "$DRI_DIR/kms_swrast_dri.so" "$DRI_DIR/virtio_gpu_dri.so"
 ln -sf kms_swrast_dri.so "$DRI_DIR/swrast_dri.so"
 ' 2>&1 | tee -a "$LOG"
