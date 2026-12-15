@@ -1,8 +1,26 @@
 # LinuxPad 进度记录
 
-最后更新：2026-11-27 00:10
+最后更新：2026-12-15
 
-## 已完成
+## 2026-12-15（当前状态，以此节为准）
+
+- **GPU 已直连**：桌面会话默认 Zink → PanVK（zenithblue v26.3.1 直连 `/dev/mali0`），
+  VirGL 停用。终端裸跑 `vulkaninfo`/`vkcube`/`glxgears` 即硬件加速；
+  vkmark 单场景 cube 1342 FPS（800×600）、原生分辨率 751 FPS。
+  细节与限制见 `docs/panvk-direct-vulkan.md`；构建脚本已把 GPU 栈固化进
+  `docker/finalize_rootfs.sh` + `docker/install-panvk.sh`（待下次重打包镜像验证）。
+- **浏览器**：ANGLE SwiftShader（软件 Vulkan 光栅化），滚动约 30 FPS（压力页），
+  WebGL 2.0 可用（软件渲染）。DSF 按 `/Xft/DPI` 推导强制 2x 并默认最大化，
+  修掉了 1x 时代存档的超大窗口尺寸。PanVK Vulkan 合成路径已放弃（撕裂/残留/黑块）。
+- **显示**：原生 3200×2136 + DPI 192 联动 + 144Hz（系统 `miui_refresh_rate` 已设 144，
+  见 `docs/browser-refresh-rate.md`）；抽屉刷新率三档 144/120/60。
+- **抽屉**：状态条（内存/电量/刷新率）、三段触控模式（修了之前标签反转的 bug）、
+  SSH 一键连家用电脑（winpc 别名）、文件管理器、一键诊断写 `/home/dev/diagnostics.txt`。
+- **桌面会话**：start-desktop.sh 改为就绪轮询 + 组件看门狗自愈（细节见 BUILD.md）。
+- 下方 2026-11-27 的记录为历史（含当时的 dsh 未决问题与密钥泄露提醒），
+  Node/dsh/witness 等手工安装状态以设备为准，未全部沉淀进镜像构建。
+
+## 已完成（2026-11-27 及以前，历史记录）
 
 ### 交付物
 | 文件 | 体积 | 状态 |
